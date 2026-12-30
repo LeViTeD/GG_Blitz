@@ -94,6 +94,17 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(1080px
     animation-duration: .01ms;
   }
 }
+/* Полноэкранная заставка с номером каждого вопроса */
+.round-intro-overlay{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:radial-gradient(circle at center,#342044 0%,#090912 72%);opacity:0;visibility:hidden;pointer-events:none}
+.round-intro-overlay.show{visibility:visible;animation:roundScreen 1.5s ease both}
+.round-intro-overlay span{color:#fff;font-size:clamp(48px,13vw,150px);font-weight:1000;letter-spacing:-.06em;text-transform:uppercase;text-shadow:0 0 35px #ff4f85,0 8px 35px #000}
+.round-intro-overlay.show span{animation:roundNumber 1.5s cubic-bezier(.2,.75,.25,1) both}
+@keyframes roundScreen{0%{opacity:1}75%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes roundNumber{0%{opacity:0;transform:scale(.35) rotate(-10deg)}25%{opacity:1;transform:scale(1.18) rotate(3deg)}65%{opacity:1;transform:scale(1) rotate(0)}100%{opacity:0;transform:scale(1.35)}}
+/* Плавный переход к странице правильных ответов */
+#results .game-body.results-enter{animation:resultsEnter .9s cubic-bezier(.2,.75,.25,1) both}
+@keyframes resultsEnter{0%{opacity:0;transform:translateY(45px) scale(.96);filter:blur(8px)}60%{opacity:1;transform:translateY(-5px) scale(1.01);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){.round-intro-overlay.show,.round-intro-overlay.show span{animation-duration:.5s!important}#results .game-body.results-enter{animation-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -102,7 +113,7 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(1080px
 #onlineLauncher{max-width:900px;margin:0 auto 22px;padding:22px;border:1px solid rgba(255,255,255,.13);border-radius:20px;background:linear-gradient(140deg,#17172b,#10101b);box-shadow:0 18px 55px #0005}
 #onlineLauncher h2{margin:0 0 8px;font-size:23px}
 #onlineLauncher p{color:#c7c3da;line-height:1.6;margin:8px 0 14px}
-.online-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.online-grid{display:grid;grid-template-columns:1fr;gap:12px}
 .online-card{padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:#090914;min-width:0}
 .online-card label{display:block;color:#aaa7bf;font-size:12px;margin-bottom:6px}
 .online-card input{width:100%;padding:11px;border:1px solid #ffffff22;border-radius:10px;background:#18182a;color:#fff;margin-bottom:10px}
@@ -116,22 +127,16 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(1080px
 <section id="onlineLauncher">
   <div class="online-role">Онлайн-режим · общая игровая комната</div>
   <h2>Guilty Gear Blitz — играйте вместе</h2>
-  <p>Создайте комнату для ведущего или подключитесь по коду. Ведущий управляет вопросами и таймером, остальные видят синхронную трансляцию игры в отдельной вкладке браузера.</p>
+  <p>Создайте комнату для ведущего. Игроки смогут подключиться по ссылке. Ведущий управляет вопросами и таймером, остальные видят синхронную трансляцию игры в отдельной вкладке браузера.</p>
   <div class="online-grid">
     <div class="online-card">
       <strong>1. Создание комнаты</strong>
       <p>Сервер определяется автоматически по адресу этой страницы.</p>
       <div class="online-actions"><button class="primary" id="createOnlineRoom">Создать комнату (ведущий)</button></div>
     </div>
-    <div class="online-card">
-      <strong>2. Подключение игроков</strong>
-      <label for="roomCodeInput">Код комнаты от ведущего</label>
-      <input id="roomCodeInput" type="text" maxlength="8" placeholder="Например, A7K9Q2" autocapitalize="characters">
-      <div class="online-actions"><button class="secondary" id="joinOnlineRoom">Открыть игру (игрок)</button></div>
-    </div>
   </div>
-  <div id="onlineStatus" class="online-status" role="status">Создай комнату как ведущий или введи код комнаты игрока.</div>
-  <div id="onlineShare" class="online-share"><strong>Комната создана!</strong><p>Передай игрокам код комнаты или ссылку:</p><p>Код: <code id="onlineRoomCode"></code></p><code id="onlineShareLink"></code><div class="online-actions" style="margin-top:10px"><button class="ghost" id="copyOnlineLink">Скопировать ссылку</button><button class="ghost" id="copyOnlineCode">Скопировать код</button></div></div>
+  <div id="onlineStatus" class="online-status" role="status">Создай комнату как ведущий.</div>
+  <div id="onlineShare" class="online-share"><strong>Комната создана!</strong><p>Передай игрокам ссылку на комнату для входа</p><code id="onlineShareLink"></code><div class="online-actions" style="margin-top:10px"><button class="ghost" id="copyOnlineLink">Скопировать ссылку</button></div></div>
   <p class="footnote">Если браузер блокирует новую вкладку, разреши всплывающие окна для этого сайта или скопируй ссылку и открой её вручную.</p>
 </section>
 <script>
@@ -159,13 +164,11 @@ document.addEventListener("DOMContentLoaded",()=>{
         if(m.type==='created'){
           const hostUrl=base+'/?room='+encodeURIComponent(m.room)+'&role=host&token='+encodeURIComponent(m.token);
           const viewerUrl=base+'/?room='+encodeURIComponent(m.room)+'&role=viewer';
-          $('roomCodeInput').value=m.room;
-          $('onlineRoomCode').textContent=m.room;
           $('onlineShare').style.display='block';
           $('onlineShareLink').textContent=viewerUrl;
           if(popup)popup.location.href=hostUrl;
           else status('Комната создана. Открой ссылку ведущего вручную.');
-          status('Комната '+m.room+' создана. Ты — ведущий. Передай игрокам код или ссылку.');
+          status('Комната создана. Ты — ведущий. Передай игрокам ссылку на комнату для входа.');
           ws.close();
         }else if(m.type==='error'){
           status(m.message||'Ошибка сервера.');
@@ -182,20 +185,9 @@ document.addEventListener("DOMContentLoaded",()=>{
       status(err.message||'Не удалось создать комнату.');
     }
   });
-  $('joinOnlineRoom').addEventListener('click',()=>{
-    try{
-      const code=$('roomCodeInput').value.trim().toUpperCase();
-      if(!/^[A-Z0-9]{6}$/.test(code))throw new Error('Код комнаты должен состоять из 6 символов.');
-      window.open(base+'/?room='+encodeURIComponent(code)+'&role=viewer','_blank','noopener');
-    }catch(err){status(err.message);}
-  });
   $('copyOnlineLink').addEventListener('click',async()=>{
     try{await navigator.clipboard.writeText($('onlineShareLink').textContent);status('Ссылка скопирована.');}
     catch{status('Не удалось скопировать автоматически — выдели ссылку и скопируй её вручную.');}
-  });
-  $('copyOnlineCode').addEventListener('click',async()=>{
-    try{await navigator.clipboard.writeText($('onlineRoomCode').textContent);status('Код комнаты скопирован.');}
-    catch{status('Не удалось скопировать автоматически — выдели код и скопируй его вручную.');}
   });
   if(!remoteMode)return;
   const isHost=role==='host'&&!!token;
@@ -287,6 +279,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     </div>
   </section>
 </div>
+<div id="roundIntroOverlay" class="round-intro-overlay" aria-live="polite" aria-atomic="true"><span id="roundIntroNumber"></span></div>
 <div id="timeUpOverlay" class="time-up-overlay" aria-live="assertive" aria-atomic="true"><span>ВРЕМЯ ВЫШЛО</span></div>
 <script>
 (function(){
@@ -433,6 +426,11 @@ document.addEventListener("DOMContentLoaded",()=>{
 questionBody.classList.remove('question-enter');
 void questionBody.offsetWidth;
 questionBody.classList.add('question-enter');
+    const roundOverlay=$('roundIntroOverlay');
+    $('roundIntroNumber').textContent='ВОПРОС '+(current+1);
+    roundOverlay.classList.remove('show');
+    void roundOverlay.offsetWidth;
+    roundOverlay.classList.add('show');
     $('questionText').textContent=questions[current].text;
     if(images[current]){$('questionImage').src=images[current];$('questionImage').classList.remove('hidden');$('imageZoomHint').classList.remove('hidden');}else{$('questionImage').removeAttribute('src');$('questionImage').classList.add('hidden');$('imageZoomHint').classList.add('hidden');}
     $('timerStatus').textContent='Ведущий может запустить отсчёт, когда закончит читать вопрос.';
@@ -443,7 +441,12 @@ questionBody.classList.add('question-enter');
   }
   function advance(){stopTimer();if(current<2){current++;showQuestion();}else{showResults();}}
   function showResults(){
-    stopTimer();$('game').classList.add('hidden');$('results').classList.remove('hidden');$('resultGrid').innerHTML='';revealedAnswers=0;activeExplanation=-1;
+    stopTimer();$('game').classList.add('hidden');$('results').classList.remove('hidden');
+    const resultsBody=$('results').querySelector('.game-body');
+    resultsBody.classList.remove('results-enter');
+    void resultsBody.offsetWidth;
+    resultsBody.classList.add('results-enter');
+    $('resultGrid').innerHTML='';revealedAnswers=0;activeExplanation=-1;
     questions.forEach((q,i)=>{
       const card=document.createElement('button');card.type='button';card.className='result-card result-card-hidden';card.disabled=false;card.setAttribute('aria-expanded','false');
       const h=document.createElement('h3');h.textContent='Ответ '+(i+1);
