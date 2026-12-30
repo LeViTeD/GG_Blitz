@@ -25,8 +25,10 @@ function broadcast(room, payload) { for (const client of room.clients) send(clie
 function expireRooms() { const now=Date.now(); for (const [code,room] of rooms) if(now-room.updatedAt>ROOM_TTL&&room.clients.size===0) rooms.delete(code); }
 function makeCode() { const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code; do { code=Array.from(crypto.randomBytes(6),b=>alphabet[b%alphabet.length]).join(''); } while(rooms.has(code)); return code; }
 const server = http.createServer((req,res)=>{
-  if(req.url==='/health'){res.writeHead(200,{'content-type':'text/plain; charset=utf-8'});return res.end('ok');}
+  // Parse only the URL pathname so health checks keep working when a query
+  // string (for example, ?utm_source=...) is appended by a browser or proxy.
   let pathname; try{pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);}catch{res.writeHead(400);return res.end('Bad request');}
+  if(pathname==='/health'){res.writeHead(200,{'content-type':'text/plain; charset=utf-8','cache-control':'no-store'});return res.end('ok');}
   if(pathname==='/')pathname='/index.html';
   const file=path.resolve(PUBLIC,'.'+pathname);
   if(!file.startsWith(PUBLIC+path.sep)&&file!==path.join(PUBLIC,'index.html')){res.writeHead(403);return res.end('Forbidden');}
