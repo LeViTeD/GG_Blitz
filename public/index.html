@@ -77,8 +77,17 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(1080px
 
 <style>
 #onlineLauncher{max-width:900px;margin:0 auto 22px;padding:22px;border:1px solid rgba(255,255,255,.13);border-radius:20px;background:linear-gradient(140deg,#17172b,#10101b);box-shadow:0 18px 55px #0005}
-#onlineLauncher h2{margin:0 0 8px;font-size:23px}#onlineLauncher p{color:#c7c3da;line-height:1.6;margin:8px 0 14px}
-.online-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.online-card{padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:#090914;min-width:0}.online-card label{display:block;color:#aaa7bf;font-size:12px;margin-bottom:6px}.online-card input{width:100%;padding:11px;border:1px solid #ffffff22;border-radius:10px;background:#18182a;color:#fff;margin-bottom:10px}.online-actions{display:flex;gap:9px;flex-wrap:wrap}.online-status{font-size:12px;color:#ffc86a;margin-top:10px;overflow-wrap:anywhere}.online-share{padding:12px;border-radius:12px;background:#ffffff0a;margin-top:12px;overflow-wrap:anywhere;display:none}.online-share code{white-space:normal;color:#65e4e4}.online-role{font-size:11px;color:#65e4e4;letter-spacing:.12em;text-transform:uppercase;font-weight:900;margin-bottom:8px}
+#onlineLauncher h2{margin:0 0 8px;font-size:23px}
+#onlineLauncher p{color:#c7c3da;line-height:1.6;margin:8px 0 14px}
+.online-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.online-card{padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:#090914;min-width:0}
+.online-card label{display:block;color:#aaa7bf;font-size:12px;margin-bottom:6px}
+.online-card input{width:100%;padding:11px;border:1px solid #ffffff22;border-radius:10px;background:#18182a;color:#fff;margin-bottom:10px}
+.online-actions{display:flex;gap:9px;flex-wrap:wrap}
+.online-status{font-size:12px;color:#ffc86a;margin-top:10px;overflow-wrap:anywhere}
+.online-share{padding:12px;border-radius:12px;background:#ffffff0a;margin-top:12px;overflow-wrap:anywhere;display:none}
+.online-share code{white-space:normal;color:#65e4e4}
+.online-role{font-size:11px;color:#65e4e4;letter-spacing:.12em;text-transform:uppercase;font-weight:900;margin-bottom:8px}
 @media(max-width:650px){.online-grid{grid-template-columns:1fr}#onlineLauncher{margin:0 0 14px;padding:16px}}
 </style>
 <section id="onlineLauncher">
@@ -88,19 +97,19 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(1080px
   <div class="online-grid">
     <div class="online-card">
       <strong>1. Создание комнаты</strong>
-      <label>Сервер определяется автоматически по адресу этой страницы.</label>
+      <p>Сервер определяется автоматически по адресу этой страницы.</p>
       <div class="online-actions"><button class="primary" id="createOnlineRoom">Создать комнату (ведущий)</button></div>
     </div>
     <div class="online-card">
       <strong>2. Подключение игроков</strong>
       <label for="roomCodeInput">Код комнаты от ведущего</label>
-      <input id="roomCodeInput" type="text" maxlength="6" placeholder="Например, A7K9Q2" autocapitalize="characters" autocomplete="off">
+      <input id="roomCodeInput" type="text" maxlength="8" placeholder="Например, A7K9Q2" autocapitalize="characters">
       <div class="online-actions"><button class="secondary" id="joinOnlineRoom">Открыть игру (игрок)</button></div>
     </div>
   </div>
-  <div id="onlineStatus" class="online-status" role="status">Сервер: <span id="detectedServer"></span></div>
-  <div id="onlineShare" class="online-share"><strong>Код и ссылка для игроков</strong><p>Передайте игрокам код комнаты или ссылку:</p><code id="onlineShareLink"></code><div class="online-actions" style="margin-top:10px"><button class="ghost" id="copyOnlineLink">Скопировать ссылку</button></div></div>
-  <p class="footnote">Если браузер блокирует новую вкладку, разрешите всплывающие окна для этого сайта или скопируйте ссылку и откройте её вручную.</p>
+  <div id="onlineStatus" class="online-status" role="status">Создай комнату как ведущий или введи код комнаты игрока.</div>
+  <div id="onlineShare" class="online-share"><strong>Комната создана!</strong><p>Передай игрокам код комнаты или ссылку:</p><p>Код: <code id="onlineRoomCode"></code></p><code id="onlineShareLink"></code><div class="online-actions" style="margin-top:10px"><button class="ghost" id="copyOnlineLink">Скопировать ссылку</button><button class="ghost" id="copyOnlineCode">Скопировать код</button></div></div>
+  <p class="footnote">Если браузер блокирует новую вкладку, разреши всплывающие окна для этого сайта или скопируй ссылку и открой её вручную.</p>
 </section>
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
@@ -110,54 +119,61 @@ document.addEventListener("DOMContentLoaded",()=>{
   const room=params.get('room'),role=params.get('role'),token=params.get('token');
   const remoteMode=!!(room&&role);
   const panel=$('onlineLauncher');
-  const base=location.origin;
-  const wsUrl=base.replace(/^https:/,'wss:').replace(/^http:/,'ws:')+'/ws';
-  if($('detectedServer'))$('detectedServer').textContent=base;
   if(remoteMode){panel.classList.add('hidden');$('intro').classList.remove('hidden');}
   else{$('intro').classList.add('hidden');$('game').classList.add('hidden');$('results').classList.add('hidden');}
-  const status=t=>{if($('onlineStatus'))$('onlineStatus').textContent=t;};
-
+  const status=t=>{$('onlineStatus').textContent=t;};
+  const base=location.origin;
+  function wsUrl(){return base.replace(/^https:/,'wss:').replace(/^http:/,'ws:')+'/ws';}
   $('createOnlineRoom').addEventListener('click',()=>{
-    let popup=null;
+    let popup;
     try{
       popup=window.open('about:blank','_blank');
-      if(!popup){status('Браузер заблокировал новую вкладку. Разреши всплывающие окна и повтори попытку.');return;}
       status('Подключаемся к серверу и создаём комнату…');
-      const ws=new WebSocket(wsUrl);
+      const ws=new WebSocket(wsUrl());
       ws.onopen=()=>ws.send(JSON.stringify({type:'create'}));
       ws.onmessage=e=>{
-        let m;try{m=JSON.parse(e.data)}catch{return;}
+        let m;try{m=JSON.parse(e.data)}catch{return}
         if(m.type==='created'){
-          const target=base+'/?room='+encodeURIComponent(m.room)+'&role=host&token='+encodeURIComponent(m.token);
+          const hostUrl=base+'/?room='+encodeURIComponent(m.room)+'&role=host&token='+encodeURIComponent(m.token);
+          const viewerUrl=base+'/?room='+encodeURIComponent(m.room)+'&role=viewer';
           $('roomCodeInput').value=m.room;
+          $('onlineRoomCode').textContent=m.room;
           $('onlineShare').style.display='block';
-          $('onlineShareLink').textContent=base+'/?room='+encodeURIComponent(m.room)+'&role=viewer';
-          popup.location.href=target;
-          status('Комната '+m.room+' создана. Ты — ведущий. Отправь игрокам код или ссылку.');
+          $('onlineShareLink').textContent=viewerUrl;
+          if(popup)popup.location.href=hostUrl;
+          else status('Комната создана. Открой ссылку ведущего вручную.');
+          status('Комната '+m.room+' создана. Ты — ведущий. Передай игрокам код или ссылку.');
           ws.close();
         }else if(m.type==='error'){
           status(m.message||'Ошибка сервера.');
-          if(popup)popup.close();ws.close();
+          if(popup)popup.close();
+          ws.close();
         }
       };
-      ws.onerror=()=>{status('Не удалось подключиться к серверу. Проверь, что сайт доступен.');if(popup)popup.close();};
-    }catch(err){if(popup)popup.close();status(err.message||'Не удалось создать комнату.');}
+      ws.onerror=()=>{
+        status('Не удалось подключиться к серверу. Проверь доступность сайта.');
+        if(popup)popup.close();
+      };
+    }catch(err){
+      if(popup)popup.close();
+      status(err.message||'Не удалось создать комнату.');
+    }
   });
-
   $('joinOnlineRoom').addEventListener('click',()=>{
     try{
       const code=$('roomCodeInput').value.trim().toUpperCase();
       if(!/^[A-Z0-9]{6}$/.test(code))throw new Error('Код комнаты должен состоять из 6 символов.');
-      const opened=window.open(base+'/?room='+encodeURIComponent(code)+'&role=viewer','_blank');
-      if(!opened)status('Браузер заблокировал новую вкладку. Разреши всплывающие окна для этого сайта.');
+      window.open(base+'/?room='+encodeURIComponent(code)+'&role=viewer','_blank','noopener');
     }catch(err){status(err.message);}
   });
-
   $('copyOnlineLink').addEventListener('click',async()=>{
     try{await navigator.clipboard.writeText($('onlineShareLink').textContent);status('Ссылка скопирована.');}
     catch{status('Не удалось скопировать автоматически — выдели ссылку и скопируй её вручную.');}
   });
-
+  $('copyOnlineCode').addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText($('onlineRoomCode').textContent);status('Код комнаты скопирован.');}
+    catch{status('Не удалось скопировать автоматически — выдели код и скопируй его вручную.');}
+  });
   if(!remoteMode)return;
   const isHost=role==='host'&&!!token;
   const controls=['timerButton','earlyAnswerButton','nextButton','startGame'];
@@ -169,25 +185,26 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(!isHost){
     controls.forEach(id=>{const el=$(id);if(el)el.disabled=true;});
     $('globalDuration')?.setAttribute('disabled','disabled');
+    $('timerButton')?.classList.add('hidden');
   }
   let socket=null,lastState='',connected=false,applying=false;
   function connect(){
-    socket=new WebSocket(wsUrl);
+    socket=new WebSocket(wsUrl());
     socket.onopen=()=>socket.send(JSON.stringify(isHost?{type:'host',room,token}:{type:'join',room}));
     socket.onmessage=e=>{
-      let m;try{m=JSON.parse(e.data)}catch{return;}
+      let m;try{m=JSON.parse(e.data)}catch{return}
       if(m.type==='joined'||m.type==='hostReady'){
         connected=true;
         if(m.state&&window.GGBlitz){applying=true;window.GGBlitz.applyState(m.state);applying=false;}
       }
       if(m.type==='state'&&!isHost&&window.GGBlitz){applying=true;window.GGBlitz.applyState(m.state);applying=false;}
-      if(m.type==='error')status(m.message||'Ошибка подключения.');
+      if(m.type==='error'){console.error(m.message||'Ошибка подключения.');}
     };
-    socket.onclose=()=>{connected=false;status('Связь прервалась. Переподключаемся…');setTimeout(connect,2500);};
-    socket.onerror=()=>status('Нет связи с сервером.');
+    socket.onclose=()=>{connected=false;setTimeout(connect,2500);};
+    socket.onerror=()=>{connected=false;};
   }
   function sendState(){
-    if(!isHost||!connected||applying||!window.GGBlitz||!socket||socket.readyState!==WebSocket.OPEN)return;
+    if(!isHost||!connected||applying||!window.GGBlitz||socket.readyState!==WebSocket.OPEN)return;
     const state=window.GGBlitz.getState(),raw=JSON.stringify(state);
     if(raw!==lastState){lastState=raw;socket.send(JSON.stringify({type:'sync',room,token,state}));}
   }
