@@ -71,7 +71,30 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(1080px
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;}}
 </style>
 
+<style>
+@keyframes questionEnter {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(.985);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
 
+#game .game-body.question-enter {
+  animation: questionEnter .5s cubic-bezier(.2,.75,.25,1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #game .game-body.question-enter {
+    animation-duration: .01ms;
+  }
+}
+</style>
 </head>
 <body>
 
@@ -408,6 +431,10 @@ document.addEventListener("DOMContentLoaded",()=>{
   function showQuestion(){
     stopTimer();started=false;earlyLocked=false;remaining=durations[current];tenSecondCuePlayed=false;
     $('intro').classList.add('hidden');$('results').classList.add('hidden');$('game').classList.remove('hidden');
+    const questionBody=$('game').querySelector('.game-body');
+questionBody.classList.remove('question-enter');
+void questionBody.offsetWidth;
+questionBody.classList.add('question-enter');
     $('questionText').textContent=questions[current].text;
     if(images[current]){$('questionImage').src=images[current];$('questionImage').classList.remove('hidden');$('imageZoomHint').classList.remove('hidden');}else{$('questionImage').removeAttribute('src');$('questionImage').classList.add('hidden');$('imageZoomHint').classList.add('hidden');}
     $('timerStatus').textContent='Ведущий может запустить отсчёт, когда закончит читать вопрос.';
