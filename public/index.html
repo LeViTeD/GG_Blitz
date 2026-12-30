@@ -102,7 +102,7 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(1080px
 #onlineLauncher{max-width:900px;margin:0 auto 22px;padding:22px;border:1px solid rgba(255,255,255,.13);border-radius:20px;background:linear-gradient(140deg,#17172b,#10101b);box-shadow:0 18px 55px #0005}
 #onlineLauncher h2{margin:0 0 8px;font-size:23px}
 #onlineLauncher p{color:#c7c3da;line-height:1.6;margin:8px 0 14px}
-.online-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.online-grid{display:grid;grid-template-columns:1fr;gap:12px}
 .online-card{padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:#090914;min-width:0}
 .online-card label{display:block;color:#aaa7bf;font-size:12px;margin-bottom:6px}
 .online-card input{width:100%;padding:11px;border:1px solid #ffffff22;border-radius:10px;background:#18182a;color:#fff;margin-bottom:10px}
@@ -117,19 +117,14 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(1080px
   <div class="online-role">Онлайн-режим · общая игровая комната</div>
   <h2>Guilty Gear Blitz — играйте вместе</h2>
   <p>Создайте комнату для ведущего или подключитесь по коду. Ведущий управляет вопросами и таймером, остальные видят синхронную трансляцию игры в отдельной вкладке браузера.</p>
-  <div class="online-grid">
-    <div class="online-card">
-      <strong>1. Создание комнаты</strong>
-      <p>Сервер определяется автоматически по адресу этой страницы.</p>
-      <div class="online-actions"><button class="primary" id="createOnlineRoom">Создать комнату (ведущий)</button></div>
-    </div>
-    <div class="online-card">
-      <strong>2. Подключение игроков</strong>
-      <label for="roomCodeInput">Код комнаты от ведущего</label>
-      <input id="roomCodeInput" type="text" maxlength="8" placeholder="Например, A7K9Q2" autocapitalize="characters">
-      <div class="online-actions"><button class="secondary" id="joinOnlineRoom">Открыть игру (игрок)</button></div>
-    </div>
+ <div class="online-grid">
+  <div class="online-card">
+    <strong>1. Создание комнаты</strong>
+    <p>Сервер определяется автоматически по адресу этой страницы.</p>
+    <div class="online-actions">
+      <button class="primary" id="createOnlineRoom">Создать комнату (ведущий)</button></div>
   </div>
+</div>
   <div id="onlineStatus" class="online-status" role="status">Создай комнату как ведущий или введи код комнаты игрока.</div>
   <div id="onlineShare" class="online-share"><strong>Комната создана!</strong><p>Передай игрокам код комнаты или ссылку:</p><p>Код: <code id="onlineRoomCode"></code></p><code id="onlineShareLink"></code><div class="online-actions" style="margin-top:10px"><button class="ghost" id="copyOnlineLink">Скопировать ссылку</button><button class="ghost" id="copyOnlineCode">Скопировать код</button></div></div>
   <p class="footnote">Если браузер блокирует новую вкладку, разреши всплывающие окна для этого сайта или скопируй ссылку и открой её вручную.</p>
